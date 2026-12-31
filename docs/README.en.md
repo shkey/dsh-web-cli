@@ -77,6 +77,8 @@ After the agent confirms Web readiness or you see `Web 已就绪`, run this your
 
 Open the entire link in your local browser. A bare request to the root can return 401. Configure your provider in **Models**. Listening on `127.0.0.1` does not prevent outbound requests.
 
+**Chats visible but custom models missing?** Check `./dsh-web-cli help profile` first. v0.3.0 does not support `--data-home`. [Verify the instance and provider setup target](reusing-existing-home.en.md#web-model-setup) instead of assuming the default directory.
+
 ## Daily use
 
 Return to `~/dsh-web-cli-0.3.0` in a new terminal. The port is saved. Choose one command at a time.

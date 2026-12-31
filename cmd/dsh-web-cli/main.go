@@ -48,6 +48,7 @@ func (o *output) dispatch(ctx context.Context, args []string) error {
 	}
 	var port string
 	var needsInstance bool
+	var dataHome bool
 	logCount := 40
 	var opts manager.ObserveOptions
 	switch op {
@@ -109,10 +110,16 @@ func (o *output) dispatch(ctx context.Context, args []string) error {
 		if len(rest) > 1 || len(rest) == 1 && rest[0] != "--managed" && rest[0] != "--handshake" {
 			return errUsage
 		}
+	case "profile":
+		if len(rest) != 0 && (len(rest) != 1 || rest[0] != "--data-home") {
+			return errUsage
+		}
+		dataHome = len(rest) == 1
+		needsInstance = dataHome
 	case "start", "stop", "restart":
 		needsInstance = true
 		fallthrough
-	case "profile", "version", "check":
+	case "version", "check":
 		if len(rest) > 0 {
 			return errUsage
 		}
@@ -127,8 +134,15 @@ func (o *output) dispatch(ctx context.Context, args []string) error {
 		return errUsage
 	}
 	c, installed, err := instance.Load(port)
+	if err == nil && dataHome && installed {
+		err = c.CheckLayout()
+	}
 	if err != nil {
 		o.code = "invalid_config"
+		if dataHome {
+			// 配置和布局错误可能包含本机路径，不作为配置目标输出。
+			return errors.New("无法核实实例配置或数据目录归属，请运行 doctor 排查")
+		}
 		return err
 	}
 	if needsInstance && !installed {
@@ -155,7 +169,11 @@ func (o *output) dispatch(ctx context.Context, args []string) error {
 		return o.start(ctx, c)
 	case "profile":
 		o.data = map[string]string{"name": c.Profile, "path": c.ProfilePath(), "data_home": c.Data}
-		fmt.Fprintln(o.text, c.ProfilePath())
+		if dataHome {
+			fmt.Fprintln(o.text, c.Data)
+		} else {
+			fmt.Fprintln(o.text, c.ProfilePath())
+		}
 		return nil
 	case "version":
 		fmt.Fprintf(o.text, "dsh-web-cli  %s (%s)\n", version, commit)
@@ -315,6 +333,9 @@ func (o *output) doctor(ctx context.Context, c instance.Config, installed bool) 
 	}
 	var state *string
 	if len(codes) == 0 {
+		if installed && official != nil && !*official {
+			fmt.Fprintln(o.text, "找不到自定义模型？用 dsh-web-cli profile --data-home 核对提供方配置工具的目标目录，再检查当前 profile 的 Models 设置。")
+		}
 		node, nodeErr := dsh.Node(ctx, c.Node)
 		add("node_unavailable", nodeErr)
 		if nodeErr == nil {

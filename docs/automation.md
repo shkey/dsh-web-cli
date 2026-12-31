@@ -88,6 +88,8 @@ export DSH_WEB_PORT=3080
 - 公共字段：`schema_version`、`command`、`ok`、`exit_code`。失败时读取 `error.code`，`error.message` 仅用于展示。
 - `status` 保留原顶层字段，包括 `running`、`pid`、`port`、`installed_version`、`running_version`、`state`、`reason_codes`、`supervisor`、`web_ready` 和 `ready`。参数错误、配置无效时可能没有状态字段，不能默认当成已停机。
 - 其他命令的结果在 `data`。`doctor` 提供 `mode`、`installed`、`state` 和 `issues`；`check` 提供目标和已知版本间的比较，`target_newer` 不是升级许可。`profile` 会返回本机路径，分享前必须脱敏。
+- 先查 `help profile --json` 的 `data.usage`。若列出 `--data-home`，用 `profile --data-home --json` 查询。已安装且布局和归属有效时返回 `name`、`path`、`data_home`，文本模式只输出数据根。未安装（`not_installed`）或配置、布局、归属无效（`invalid_config`）均退出 1，JSON 无 `data`，文本 stdout 为空。失败就停止，不改用普通 `profile` 或默认目录。`doctor --json` 仍用 `diagnostics_failed` 和 `data.issues` 中的 `layout_invalid` 报告布局错误。
+- 仅当帮助明确不含该选项时，v0.2.0、v0.3.0 可在原环境先查 `doctor --json`，要求退出 0、`ok: true`、`data.installed: true`、`data.mode` 为 `isolated` 或 `adopted`、`data.issues` 为空数组。再核对成功的 `profile --json` 中的 `data.data_home` 和 `data.path`。普通 `profile` 也会返回新装候选路径，不单独作为安装证据。任一步失败、字段缺失或目标不符就停止。目录查询不授权读取密钥或写入配置。
 - `ok` 表示该命令是否成功，不代表所有业务功能正常。`doctor` 可以在已停止实例上通过。`status` 只有 `web_ready` 时退出 0。`ready: null` 表示工作区和会话未独立验收。
 - `0` 成功，`1` 未就绪或运行失败，`2` 用法错误。即使退出非零也先尝试解析 JSON。未知字段可忽略，未知契约版本、未知错误码或输出与进程退出码不一致时停止自动化。
 

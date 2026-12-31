@@ -263,6 +263,7 @@ DSH_WEB_CHANNEL=latest ./dsh-web-cli check --json
 ## 常见问题（FAQ）
 
 - **看不到历史对话或收到 `existing_home`**：先核对[数据目录和工作区](reusing-existing-home.md)。不要换空目录绕过检查，也不要让旧客户端和 Web 同时写入。
+- **会话在，自定义模型不在**：先看 `help profile`。只有列出 `--data-home` 的版本才能用 `profile --data-home` 查询已核验布局和归属的数据根；失败就停下。v0.2.0 和 v0.3.0 请按[恢复 Web 模型配置](reusing-existing-home.md#恢复-web-模型配置)先确认已安装，再核对路径。普通 `profile` 显示的是预期 profile 目录。
 
 - **预检端口被占用**：新装时换空闲端口，再跑预检。已安装实例不要临时改端口。不会按端口停止其他程序。
 - **目录非空、缺少归属记录或配置冲突**：确认选择的是正确根、正确版本的程序。保留原目录，换新目录试用，不要拷贝、伪造或手改归属文件。

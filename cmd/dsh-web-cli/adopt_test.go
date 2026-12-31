@@ -88,6 +88,10 @@ exec '/test/bin/dsh-web-cli' "$@"
 	if err != nil || !installed || adopted.Data != data || adopted.Profile != "dsh-cli" || adopted.Version != c.Version || adopted.Node != node {
 		t.Fatalf("接管配置不匹配：%+v，%v", adopted, err)
 	}
+	profile := jsonCall(t, 0, "profile", "--data-home", "--json")["data"].(map[string]any)
+	if profile["data_home"] != data || profile["name"] != "dsh-cli" || profile["path"] != adopted.ProfilePath() {
+		t.Fatal("未保留接管实例的数据根和自定义 profile")
+	}
 	host := dsh.Command(adopted, "entry")
 	if host.Dir != home || !slices.Contains(host.Env, "DSH_PRIMARY_RUNTIME="+filepath.Join(data, "dsh-runtimes", "dsh-primary-runtime")) {
 		t.Fatal("原运行上下文未保留")

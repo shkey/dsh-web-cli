@@ -14,6 +14,27 @@
 - **如果看到 `~/.local/share/dsh-web-cli-go/dsh-home`**，这是 `v0.1.0` 的独立数据。保留它和官方目录，两边都可能有新增会话。确认两边没有共享写入后，可以先回到原客户端、原版本和原目录查看历史。不要覆盖目录、单拷会话文件、改写 `instance.json` 或伪造归属。
 - 即使根目录相同，还要核对工作区、归档筛选、存储版本和插件。Web 用 `profiles/web`，桌面用 `profiles/desktop`；官方 CLI 不允许启动 `desktop`。会话共用不代表桌面插件、权限或界面设置完全相同。
 
+## 恢复 Web 模型配置
+
+对话在数据根中，模型提供方和默认模型由当前 profile 配置，认证信息又由 DSH 单独管理。比如 Magpie 已在本机运行，但它配置的是 `~/.dsh`，而旧版独立实例仍使用自己的 `dsh-home`，此时 Web 可能只列出 DeepSeek 账号的模型。重启不会导入另一处配置。
+
+1. 在原 Go 实例的终端环境中执行 `./dsh-web-cli help profile`，按帮助选择查询方式：
+   - **列出 `--data-home`**：执行 `./dsh-web-cli profile --data-home`，成功后再用 `./dsh-web-cli profile` 核对 profile 目录。前者核验安装布局和数据归属。失败就停下，用 `doctor` 排查，不要改用普通 `profile` 的结果或默认目录。
+   - **帮助正常但未列出该选项（v0.2.0、v0.3.0）**：先运行 `./dsh-web-cli doctor --json`，必须成功且 `data.installed` 为 `true`、`data.mode` 为 `isolated` 或 `adopted`、`data.issues` 为空数组。再运行 `./dsh-web-cli profile --json`，成功后核对 `data.data_home` 和 `data.path`。单独查询 `profile` 可能得到未安装时的候选路径。
+   - 帮助或查询失败、字段缺失、路径为空或与原实例不符时，不要继续配置。
+2. 若提供方工具支持同时选择数据根和 profile，先确认可以中断任务、停写并冷备，再按工具说明指定核实过的两个目标。不要同时启动第二个 Host。
+3. 若工具不支持选择目标，在当前 Web 的 **Models** 中按提供方说明添加端点、协议和模型，并由本人录入对应凭据。不要整份覆盖 `cordis.patch.yml` 或 `.credentials.yaml`，也不要把密钥放进命令行、日志或 Issue。选好默认模型后用新对话验证。Magpie 的 Artifacts MCP 是独立的工具集成，不是显示模型列表的前提；仅在需要且信任该程序时另行启用。
+4. 若停过机，用原环境 `./dsh-web-cli start`，重新获取登录链接。检查提供方、默认模型和原有对话；`web_ready` 不验证模型调用。仅为恢复模型无需 `install`、`adopt` 或搬移会话。
+
+**针对 DSH 0.3.0-rc.5 的核对清单**（其他版本以官方说明为准）：
+
+| 现象 | 在当前实例中核对 |
+| --- | --- |
+| 模型列表没有 Magpie | 当前 profile 的 `cordis.patch.yml` 中，`llm-pi-ai` 的 `config.providers` 是否包含所需协议和模型。不能只看本地服务端口。 |
+| 列表可见但提示缺少凭据 | 对应的 `apiKeyEnv` 是引用名，不是密钥。通过当前实例的 Models 设置该引用，不要从另一数据根复制整个凭据库。 |
+| 新建对话仍选错模型 | `agent-default-model` 的 `provider` 和 `model` 应匹配同一条已配置路由，旧对话可能保留单独的选择。 |
+| 能聊天但没有 Artifacts 工具 | 单独检查当前 profile 的 MCP 客户端及受信任的 Magpie 程序，勿批量导入其他 profile 的启动命令。 |
+
 ## 复用已有官方目录
 
 使用 [v0.3.0 发行包](go-preview.md#1-获取程序)，进入新版程序目录，先确认 `help adopt` 可用。已有 Go 实例如果只需更换管理器，请改看[更新已有 Go 实例](go-preview.md#更新已有-go-实例)。这条路径只适用于可信的普通官方 `desktop` 或 `web` 配置，不合并已有 Go 数据。旧 Bash 用户请用下方旧版流程。
